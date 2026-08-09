@@ -7,8 +7,8 @@
 class Hoist < Formula
   desc "Fast drag-and-drop uploads over SSH, using several connections at once"
   homepage "https://github.com/saxena-aman/hoist"
-  url "https://github.com/saxena-aman/hoist/archive/refs/tags/v1.1.0.tar.gz"
-  sha256 "1b6a5ff7e1ef43dcd7f07a348285ece03a8196a19d9bd46e1c6a3d51963e61ed"
+  url "https://github.com/saxena-aman/hoist/archive/refs/tags/v1.1.1.tar.gz"
+  sha256 "14954b53988918fac364f93734e9922c64968c52ed99bf870b18282590b9d1a0"
   license "MIT"
   head "https://github.com/saxena-aman/hoist.git", branch: "main"
 
@@ -21,8 +21,14 @@ class Hoist < Formula
 
   def install
     # No `.git` in a release tarball, so the script cannot work the version out for
-    # itself and would stamp the bundle 0.0.0.
-    system({ "HOIST_VERSION" => version.to_s }, "./Scripts/make-app.sh")
+    # itself and would stamp the bundle 0.0.0. Set it in ENV rather than passing a
+    # hash: Homebrew's `system` is not Ruby's, and takes only a command and
+    # arguments — a hash reaches it as an argument and raises.
+    ENV["HOIST_VERSION"] = version.to_s
+    # SwiftPM's manifest sandbox cannot nest inside Homebrew's build sandbox; macOS
+    # refuses with "sandbox_apply: Operation not permitted" before anything compiles.
+    ENV["HOIST_SWIFT_FLAGS"] = "--disable-sandbox"
+    system "./Scripts/make-app.sh"
     prefix.install ".build/bundle/Hoist.app"
     bin.write_exec_script prefix/"Hoist.app/Contents/MacOS/Hoist"
   end
